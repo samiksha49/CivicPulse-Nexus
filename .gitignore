@@ -6,12 +6,7 @@
 *.log
 .env
 .DS_Store
-**/venv/
-**/uploads/
-*.db
-*.sqlite
-*.sqlite3
-*.dump
-*.backup
-.env.*
-!.env.example
+
+# Local uploaded files and generated certificates
+service-management-service/storage/
+service-management-service/keys/

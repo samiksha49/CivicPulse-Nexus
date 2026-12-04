@@ -5,6 +5,7 @@ export default defineConfig({
   server: { port: 5173, proxy: {
     '/api/citizens': 'http://localhost:8081',
     '/api/grievances': 'http://localhost:8082',
-    '/api/dashboard': 'http://localhost:8082'
+    '/api/dashboard': 'http://localhost:8082',
+    '/api/v1': 'http://localhost:8083'
   }}
 })

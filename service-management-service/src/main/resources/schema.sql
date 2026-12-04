@@ -1,0 +1,31 @@
+CREATE TABLE IF NOT EXISTS service_application (
+ id BIGSERIAL PRIMARY KEY, application_number VARCHAR(30) UNIQUE NOT NULL, citizen_id BIGINT NOT NULL,
+ applicant_name VARCHAR(120) NOT NULL, service_type VARCHAR(40) NOT NULL, status VARCHAR(30) NOT NULL,
+ form_data TEXT NOT NULL DEFAULT '{}', department_code VARCHAR(30), remarks VARCHAR(500), submitted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS application_document (
+ id BIGSERIAL PRIMARY KEY, application_id BIGINT NOT NULL REFERENCES service_application(id) ON DELETE CASCADE,
+ document_type VARCHAR(50) NOT NULL, original_name VARCHAR(200) NOT NULL, stored_path TEXT NOT NULL,
+ content_type VARCHAR(100), size_bytes BIGINT NOT NULL, sha256 VARCHAR(64) NOT NULL,
+ status VARCHAR(20) NOT NULL DEFAULT 'PENDING', verified_by VARCHAR(100), rejection_reason VARCHAR(300), uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS approval_history (
+ id BIGSERIAL PRIMARY KEY, application_id BIGINT NOT NULL REFERENCES service_application(id) ON DELETE CASCADE,
+ from_status VARCHAR(30), to_status VARCHAR(30) NOT NULL, action_by VARCHAR(100) NOT NULL, action_role VARCHAR(30) NOT NULL,
+ comment VARCHAR(500), action_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS certificate (
+ id BIGSERIAL PRIMARY KEY, certificate_number VARCHAR(30) UNIQUE NOT NULL, application_id BIGINT UNIQUE NOT NULL REFERENCES service_application(id),
+ issued_to VARCHAR(120) NOT NULL, service_type VARCHAR(40) NOT NULL, pdf_path TEXT NOT NULL,
+ sha256_hash VARCHAR(64) NOT NULL, signature VARCHAR(128) NOT NULL, issued_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ download_count INT NOT NULL DEFAULT 0, revoked BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE TABLE IF NOT EXISTS permit (
+ id BIGSERIAL PRIMARY KEY, permit_number VARCHAR(30) UNIQUE NOT NULL, application_id BIGINT UNIQUE NOT NULL REFERENCES service_application(id),
+ business_name VARCHAR(150) NOT NULL, trade_category VARCHAR(60) NOT NULL, business_address VARCHAR(300) NOT NULL,
+ fee_amount NUMERIC(10,2) NOT NULL DEFAULT 0, valid_from DATE NOT NULL, valid_until DATE NOT NULL, status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE'
+);
+CREATE TABLE IF NOT EXISTS download_log (
+ id BIGSERIAL PRIMARY KEY, certificate_id BIGINT NOT NULL REFERENCES certificate(id), downloaded_by VARCHAR(100) NOT NULL,
+ ip_address VARCHAR(45), downloaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

@@ -1,16 +1,12 @@
-
 server:
   port: 8082
-
 spring:
   application:
     name: grievance-service
-
   datasource:
     url: jdbc:postgresql://localhost:5432/civic_grievance_db
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
-
+    username: ${DB_USERNAME:civic_user}
+    password: ${DB_PASSWORD:civic_pass}
   jpa:
     hibernate:
       ddl-auto: update
@@ -18,17 +14,14 @@ spring:
     properties:
       hibernate:
         format_sql: true
-
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
-
 civic:
   citizen-service:
     url: http://localhost:8081
   escalation:
     check-interval-ms: 60000
-
 management:
   endpoints:
     web:

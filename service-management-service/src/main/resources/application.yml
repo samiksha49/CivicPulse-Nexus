@@ -1,0 +1,20 @@
+server:
+  port: 8083
+spring:
+  application:
+    name: service-management-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/civic_service_db}
+    username: ${DB_USERNAME:civic_user}
+    password: ${DB_PASSWORD:civic_pass}
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

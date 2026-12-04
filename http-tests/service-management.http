@@ -1,0 +1,30 @@
+@base = http://localhost:8083/api/v1
+
+### Health
+GET {{base}}/health
+
+### Submit birth certificate application (replace citizenId with a registered M1 citizen ID)
+POST {{base}}/applications
+Content-Type: application/json
+
+{
+  "citizenId": 1,
+  "applicantName": "Demo Citizen",
+  "serviceType": "BIRTH_CERTIFICATE",
+  "formData": {
+    "childName": "Aarav Demo",
+    "dateOfBirth": "2024-03-14",
+    "placeOfBirth": "City General Hospital",
+    "fatherName": "Rohan Demo",
+    "motherName": "Demo Citizen"
+  }
+}
+
+### List applications
+GET {{base}}/applications
+
+### List permits
+GET {{base}}/permits
+
+### Milestone 2 dashboard counts
+GET {{base}}/dashboard/summary
