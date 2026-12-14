@@ -27,7 +27,8 @@ import javax.crypto.spec.SecretKeySpec;
 public class ServiceManagementController {
  private final JdbcTemplate db;
  private final Path root = Paths.get("storage").toAbsolutePath();
- private final String signingSecret = System.getenv().getOrDefault("CIVIC_SIGNING_SECRET", "change-this-demo-secret-before-production");
+ private final String signingSecret = requiredEnv("CIVIC_SIGNING_SECRET");
+ private static String requiredEnv(String name) { String v = System.getenv(name); if (v == null || v.isBlank()) throw new IllegalStateException("Environment variable " + name + " is required"); return v; }
  public ServiceManagementController(JdbcTemplate db) { this.db=db; try { Files.createDirectories(root.resolve("uploads")); Files.createDirectories(root.resolve("certificates")); } catch(IOException e){ throw new IllegalStateException(e); } }
  private String sha(byte[] bytes) { try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)); } catch(Exception e){ throw new IllegalStateException(e); } }
  private String sign(String hash) { try { Mac mac=Mac.getInstance("HmacSHA256"); mac.init(new SecretKeySpec(signingSecret.getBytes(java.nio.charset.StandardCharsets.UTF_8),"HmacSHA256")); return Base64.getEncoder().encodeToString(mac.doFinal(hash.getBytes(java.nio.charset.StandardCharsets.UTF_8))); } catch(Exception e){ throw new IllegalStateException(e); } }

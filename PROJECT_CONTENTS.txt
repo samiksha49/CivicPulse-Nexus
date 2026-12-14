@@ -1,19 +1,26 @@
-CIVICPULSE NEXUS - COMBINED MILESTONES 1 & 2
-================================================
+CIVICPULSE NEXUS - COMBINED MILESTONES 1, 2 & 3
+=================================================
 
 citizen-service/              Milestone 1 Citizen microservice (8081)
 grievance-service/            Milestone 1 Grievance microservice (8082)
 service-management-service/   Milestone 2 Certificate & Permit microservice (8083)
-frontend/                     Combined React 19 + Vite interface (5173)
-database/setup.sql            Milestone 1 PostgreSQL database setup
-database/milestone2_setup.sql Milestone 2 database setup
-http-tests/                   Milestone 1 REST Client example requests
-README.md                     Combined setup, configuration, demo and API guide
-MENTOR_DEMO_GUIDE.md          Combined mentor walkthrough and viva notes
-START_ALL_WINDOWS.bat         Opens backend and frontend terminals
-RUN_WINDOWS.bat               Startup reminder
+welfare-service/              Milestone 3 Welfare microservice (8084)
+budget-service/               Milestone 3 Budget microservice (8085)
+api-gateway/                  Unified API Gateway (8080)
+docker-compose.m3.yml         Kafka + Keycloak local infrastructure
+keycloak/                     Realm/client/role import configuration
+VERIFY_MILESTONE_3.bat        Milestone 3 build verification
+frontend/                     Combined React + Vite interface (5173)
+database/                     Milestone 1 and 2 SQL setup scripts
+http-tests/                   REST Client examples for all service areas
+README.md                     Project setup and overview
+MENTOR_DEMO_GUIDE.md          Mentor walkthrough and demo notes
+MILESTONE_3_STATUS.md         Milestone 3 implementation and verification notes
+START_ALL_WINDOWS.bat         Starts backend services, gateway and frontend
+RUN_WINDOWS.bat               Infrastructure startup reminder
 
-Milestone 1: citizen registration, grievance workflow, assignment, SLA, escalation, audit history.
-Milestone 2: certificate/permit applications, document upload and verification, approval workflow, PDF issue, integrity verification, download log, trade-license renewal.
+Milestone 1: citizen registration, grievance workflow, assignment, SLA, escalation and audit history.
+Milestone 2: certificate/permit applications, document upload and verification, approval workflow, PDF issue, integrity verification and trade-license renewal.
+Milestone 3: welfare schemes, eligibility, beneficiary enrollment, compliance, two-person payment approval, Kafka payment events, department budgets, expense tracking and utilization reporting.
 
-Implementation boundaries: this is a local development/demo build. Keycloak/JWT, Kafka event relay and Spring Cloud Gateway are not enabled. The Milestone 2 role header is demo-only, and the certificate integrity signature uses HMAC rather than the guide's RSA public-key signature. See README.md before presenting or deploying.
+This is a local development/demo build. PostgreSQL, Kafka and Keycloak must be installed and configured separately. See MILESTONE_3_STATUS.md before presenting or deploying.

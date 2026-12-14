@@ -6,7 +6,7 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/civic_service_db}
     username: ${DB_USERNAME:civic_user}
-    password: ${DB_PASSWORD:civic_pass}
+    password: ${DB_PASSWORD}
   sql:
     init:
       mode: always

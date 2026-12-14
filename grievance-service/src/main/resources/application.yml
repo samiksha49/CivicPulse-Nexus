@@ -4,9 +4,9 @@ spring:
   application:
     name: grievance-service
   datasource:
-    url: jdbc:postgresql://localhost:5432/civic_grievance_db
+    url: ${GRIEVANCE_DB_URL:jdbc:postgresql://localhost:5432/civic_grievance_db}
     username: ${DB_USERNAME:civic_user}
-    password: ${DB_PASSWORD:civic_pass}
+    password: ${DB_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: update

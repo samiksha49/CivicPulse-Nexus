@@ -1,0 +1,44 @@
+@baseUrl = http://localhost:8080
+@token = paste-access-token-here
+@schemeId = 1
+@beneficiaryId = 1
+
+### List schemes
+GET {{baseUrl}}/api/welfare/schemes
+Authorization: Bearer {{token}}
+
+### Scheme summary
+GET {{baseUrl}}/api/welfare/schemes/{{schemeId}}/summary
+Authorization: Bearer {{token}}
+
+### Check eligibility
+POST {{baseUrl}}/api/welfare/schemes/{{schemeId}}/eligibility
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"citizenId": 1, "declaredIncome": 12000}
+
+### Enroll beneficiary
+POST {{baseUrl}}/api/welfare/schemes/{{schemeId}}/enroll
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"citizenId": 1, "declaredIncome": 12000}
+
+### List beneficiaries
+GET {{baseUrl}}/api/welfare/beneficiaries?schemeId={{schemeId}}&page=0&size=20
+Authorization: Bearer {{token}}
+
+### Check payment compliance
+POST {{baseUrl}}/api/welfare/disbursements/compliance
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"beneficiaryId": {{beneficiaryId}}, "paymentPeriod": "2026-11"}
+
+### Create pending payment (OFFICER or ADMIN)
+POST {{baseUrl}}/api/welfare/disbursements
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"beneficiaryId": {{beneficiaryId}}, "paymentPeriod": "2026-11"}

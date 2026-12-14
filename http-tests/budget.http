@@ -1,0 +1,14 @@
+@baseUrl = http://localhost:8080
+@token = paste-access-token-here
+
+### List budgets
+GET {{baseUrl}}/api/budgets?fiscalYear=2026-27
+Authorization: Bearer {{token}}
+
+### Utilization report
+GET {{baseUrl}}/api/budgets/report?fiscalYear=2026-27
+Authorization: Bearer {{token}}
+
+### Expenses for a budget
+GET {{baseUrl}}/api/budgets/1/expenses
+Authorization: Bearer {{token}}

@@ -1,0 +1,28 @@
+{
+  "realm": "civicpulse",
+  "enabled": true,
+  "displayName": "CivicPulse Nexus",
+  "roles": {
+    "realm": [
+      { "name": "ADMIN", "description": "Create and manage welfare schemes and view all budgets" },
+      { "name": "COMMISSIONER", "description": "Approve welfare payments and manage department budgets" },
+      { "name": "OFFICER", "description": "Enroll beneficiaries and create pending payments" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "civicpulse-web",
+      "name": "CivicPulse React Frontend",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["http://localhost:5173/*"],
+      "webOrigins": ["http://localhost:5173"],
+      "attributes": { "pkce.code.challenge.method": "S256" }
+    }
+  ]
+}

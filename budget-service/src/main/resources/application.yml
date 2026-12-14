@@ -1,0 +1,32 @@
+server:
+  port: 8085
+spring:
+  application:
+    name: budget-service
+  datasource:
+    url: ${BUDGET_DB_URL:jdbc:postgresql://localhost:5432/budget_db}
+    username: ${DB_USERNAME:civic_user}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: budget-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/civicpulse}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
