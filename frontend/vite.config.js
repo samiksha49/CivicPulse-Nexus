@@ -8,6 +8,7 @@ export default defineConfig({
     '/api/dashboard': 'http://localhost:8082',
     '/api/v1': 'http://localhost:8083',
     '/api/welfare': 'http://localhost:8080',
-    '/api/budgets': 'http://localhost:8080'
+    '/api/budgets': 'http://localhost:8080',
+    '/api/reports': 'http://localhost:8087'
   }}
 })

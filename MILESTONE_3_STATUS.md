@@ -19,3 +19,6 @@ This archive adds the Milestone 3 Welfare & Budget Management implementation to 
 
 ## Preserved scope
 Milestone 1 and Milestone 2 source folders and existing UI components were retained from the uploaded archive. No claim is made that the external infrastructure (Kafka or Keycloak) is installed or running on your laptop.
+
+
+Milestone 4 has since been added in `reporting-service`; see `MILESTONE_4_STATUS.md`. The M3 Welfare Kafka topic and Budget consumer remain unchanged.

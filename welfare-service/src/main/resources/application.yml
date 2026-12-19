@@ -6,7 +6,7 @@ spring:
   datasource:
     url: ${WELFARE_DB_URL:jdbc:postgresql://localhost:5432/welfare_db}
     username: ${DB_USERNAME:civic_user}
-    password: ${DB_PASSWORD}
+    password: ${DB_PASSWORD:civic_pass}
   jpa:
     hibernate:
       ddl-auto: validate

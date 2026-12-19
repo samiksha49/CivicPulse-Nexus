@@ -1,207 +1,80 @@
-# CivicPulse Nexus — Combined Milestones 1, 2 & 3
+# CivicPulse Nexus — Combined Milestones 1, 2, 3 & 4
 
-Smart Governance Platform for Citizen, Grievance, Certificate and Permit Management.
+**Smart Governance Platform** for citizen registration, grievance redressal, certificates and permits, welfare, budgets, and governance analytics.
 
-This ZIP combines the supplied Milestone 1 and Milestone 2 source project with the Milestone 3 Welfare and Budget services, API Gateway routes, database migrations, and React screens.
+This folder combines the uploaded M1–M3 project with Milestone 4 Reporting & Analytics. Existing M1–M3 service folders and screens are retained; M4 adds a reporting microservice and a Governance Analytics screen.
 
-## Included modules
+## Modules and ports
 
-### Milestone 3 — Welfare & Budget Management
-- Welfare schemes with create/list/activate/close and scheme summaries.
-- Citizen lookup through the Milestone 1 Citizen Service; eligibility checks use age, scheme dates, and declared income.
-- Beneficiary enrollment, activation/suspension, and paged search.
-- Six-rule payment compliance check, officer-created PENDING payment, commissioner approval, four-eyes check, and immutable audit inserts.
-- Kafka event `welfare.disbursement.paid` published only after the Welfare transaction commits.
-- Budget Service consumes payment events, records idempotent expenses, updates department spending, and generates utilization reports with HEALTHY/WATCH/CRITICAL status.
-- React screens for welfare schemes, eligibility/enrollment, beneficiary management, disbursements, and budget utilization.
-- API Gateway on port 8080 routes the existing service APIs plus Welfare and Budget APIs.
+| Module | Milestone | Port | Purpose |
+|---|---:|---:|---|
+| API Gateway | Shared | 8080 | Routes APIs to backend services |
+| Citizen Service | M1 | 8081 | Citizen registration and lookup |
+| Grievance Service | M1 | 8082 | Grievances, assignment, SLA and escalation |
+| Service Management | M2 | 8083 | Certificates, document verification, permits and renewals |
+| Welfare Service | M3 | 8084 | Schemes, eligibility, beneficiaries and disbursements |
+| Budget Service | M3 | 8085 | Department budgets, expenses and utilization |
+| Reporting Service | M4 | 8087 | KPI aggregation, department performance, trends, feedback and CSV |
+| React + Vite frontend | Shared | 5173 | Combined citizen/governance interface |
 
+## Milestone 4 additions
 
-### Milestone 1 — Citizen & Grievance Management
-- Citizen registration, validation and duplicate checks.
-- Grievance registration, citizen verification, officer assignment and status workflow.
-- SLA calculation, scheduled/manual escalation up to Level 3 and audit history.
-- Dashboard, citizen screen and grievance screen.
+- Reporting Service with PostgreSQL-backed daily metrics, department statistics and citizen feedback.
+- Kafka listeners for grievance filed, escalated and resolved events; application submitted and certificate issued events; and the actual M3 topic `welfare.disbursement.paid`.
+- Grievance Service now publishes M4 events after its database transaction commits.
+- Service Management publishes application-submitted and certificate-issued events.
+- Governance KPIs: citizen satisfaction, SLA compliance, revenue collected, welfare disbursed, grievances filed/resolved/escalated, resolution rate, average resolution hours (MTTR), applications submitted and certificates issued.
+- Department SLA performance and a seven-day grievance trend.
+- Feedback form, automatic ten-second refresh and CSV export.
+- API endpoints: `/api/reports/summary`, `/departments`, `/trend?days=7`, `/today`, `/feedback` and `/export`.
 
-### Milestone 2 — Certificate & Permit Management
-- Service applications for Birth, Death, Income and Residence Certificates and Trade Licenses.
-- Application numbering, required-field validation and duplicate active-application checks.
-- Document upload (PDF/image, max 5 MB), SHA-256 file hashing and officer verification/rejection.
-- Approval workflow: SUBMITTED → UNDER_VERIFICATION → VERIFIED → APPROVED → ISSUED; rejection is terminal.
-- Commissioner-only approval enforced by the API role header for the local demo.
-- PDF certificate generation, integrity hash/signature check, public verification endpoint and download logging.
-- Trade license permit creation, validity tracking, expiry status scheduler and one-year renewal.
-- Approval history and dashboard counts.
-
-## Technology
-Java 25, Spring Boot 4.0.1, Spring Cloud Gateway 2025.1.0, Maven, PostgreSQL, React 19, Vite, Apache Kafka and Keycloak (Milestone 3).
+**Integration note:** The supplied M3 implementation publishes a JSON event to `welfare.disbursement.paid`. The M4 listener consumes that exact existing topic and reads its `amount` field. It does not replace the M3 topic or change Budget Service's consumer.
 
 ## Requirements
+
 - JDK 25 and Maven 3.9+
 - Node.js 22+ and npm
-- PostgreSQL 17/18
-- Kafka 3.7+ (KRaft) for Milestone 3
-- Keycloak 24+ for Milestone 3 JWT authentication
-- VS Code (recommended)
+- PostgreSQL 17/18 with the existing M1–M3 databases and `civic_user` account
+- Docker Desktop for Kafka and Keycloak
 
-## Database setup
+## One-command startup (Windows)
 
-Milestone 1 databases are `civic_citizen_db` and `civic_grievance_db`. Follow `database/setup.sql` if you have not created them already.
+1. Extract the ZIP.
+2. Open the project root folder.
+3. Run `START_ALL_WINDOWS.bat`.
 
-Create the Milestone 2 database once, as a PostgreSQL superuser:
+On first run, the script creates `.env` from `.env.example` and asks you to set your own PostgreSQL and Keycloak admin passwords. This is a one-time local setup; `.env` is ignored by Git and must not be shared. The script starts Kafka and Keycloak with Docker Compose, then opens separate windows for all six backend services (including Reporting), the API Gateway and frontend.
 
-```sql
-CREATE DATABASE civic_service_db OWNER civic_user;
-GRANT ALL PRIVILEGES ON DATABASE civic_service_db TO civic_user;
-```
+PostgreSQL is the existing local Windows service and must be running. The five existing databases are expected to be present:
+`civic_citizen_db`, `civic_grievance_db`, `civic_service_db`, `welfare_db`, and `budget_db`.
 
-Then open `civic_service_db` and grant schema access if required:
+Reporting uses the existing `civic_grievance_db` in this combined local build and creates its own `dashboard_metrics`, `department_stats` and `feedback` tables there. To use a separate reporting database, set `REPORTING_DB_URL` in `.env` to that database's JDBC URL and create/grant that database once.
 
-```sql
-GRANT ALL ON SCHEMA public TO civic_user;
-```
+Open `http://localhost:5173`, sign in through Keycloak for M3 screens, and select **Reports** for Milestone 4. The reporting API can also be checked at `http://localhost:8087/api/reports/summary`.
 
-The Milestone 2 service creates its six tables automatically from `schema.sql` at startup. It uses the `civic_user` account with credentials read from the `DB_USERNAME` and `DB_PASSWORD` environment variables (see `.env.example`). Set them in the terminal — or via a local `.env` loaded by `START_ALL_WINDOWS.bat` — before starting each backend. Do not commit real passwords.
+## Manual service startup
 
-## Milestone 3 database and infrastructure setup
-
-Create `welfare_db` and `budget_db` as the PostgreSQL superuser, then grant the app user access. If the databases already exist, do not create them again; just check schema permissions.
-
-```sql
-CREATE DATABASE welfare_db OWNER civic_user;
-CREATE DATABASE budget_db OWNER civic_user;
-```
-
-In each database, run:
-
-```sql
-GRANT ALL ON SCHEMA public TO civic_user;
-```
-
-Set `DB_USERNAME` and `DB_PASSWORD` in each terminal before starting the services (or copy `.env.example` to a local `.env` and fill in your values; `START_ALL_WINDOWS.bat` loads it). There are no password defaults in the YAML files. Do not paste passwords into chat or commit them.
-
-For Milestone 3, start Kafka and Keycloak with Docker Compose from the project root:
+If you prefer separate terminals, start PostgreSQL and run:
 
 ```powershell
-Copy-Item .env.example .env
-# Edit .env and change the local DB and Keycloak admin passwords first
 docker compose -f docker-compose.m3.yml up -d
 ```
 
-This starts Kafka at `localhost:9092` and Keycloak at `localhost:8180`. The included Keycloak realm import creates realm `civicpulse`, the public client `civicpulse-web`, and realm roles `ADMIN`, `COMMISSIONER`, and `OFFICER`. Open `http://localhost:8180`, sign in to the Keycloak admin console using the bootstrap admin credentials you configured, and create test users with one realm role each. Change the sample admin password before using the environment beyond local testing.
+Then start each module with `mvn spring-boot:run` from its folder, including `reporting-service`. Start the frontend with `npm install` (first run only) and `npm run dev` from `frontend`.
 
-Welfare creates topic `welfare.disbursement.paid` with 3 partitions. PostgreSQL remains the local Windows service and must be running with both M3 databases created.
+## Milestone 4 event formats
 
-The frontend reads optional `VITE_KEYCLOAK_URL`, `VITE_KEYCLOAK_REALM`, and `VITE_KEYCLOAK_CLIENT_ID` environment values; defaults are shown in `.env.example`.
+- `grievance-filed`: grievance ID
+- `grievance-escalated`: grievance ID
+- `grievance-resolved`: `id:department:withinSla:hours`
+- `application-submitted`: application ID
+- `certificate-issued`: `certificateNumber:fee`
+- `welfare.disbursement.paid`: existing M3 JSON `DisbursementPaidEvent`
 
-## Start the project
+Kafka retains events while Reporting Service is offline. The reporting consumer uses its own group (`civicpulse-reporting`) so Budget Service continues receiving the same welfare payment events independently.
 
-Start PostgreSQL, Kafka and Keycloak first. Then start the backend services, API Gateway, and frontend. Keep the backend terminals open while using the frontend. Start each service separately if you want to see its logs:
+## Verification
 
-**Terminal 1 — Citizen Service (8081)**
-```powershell
-cd citizen-service
-$env:DB_USERNAME="civic_user"
-$env:DB_PASSWORD="YOUR_LOCAL_PASSWORD"
-mvn spring-boot:run
-```
+Run `VERIFY_MILESTONE_4.bat` from the root to build and test Reporting Service, then build the frontend. `VERIFY_MILESTONE_3.bat` remains available for the M3 checks. Build success does not replace a full live end-to-end test against your local PostgreSQL, Kafka and Keycloak instances.
 
-**Terminal 2 — Grievance Service (8082)**
-```powershell
-cd grievance-service
-$env:DB_USERNAME="civic_user"
-$env:DB_PASSWORD="YOUR_LOCAL_PASSWORD"
-mvn spring-boot:run
-```
-
-**Terminal 3 — Service Management Service (8083)**
-```powershell
-cd service-management-service
-$env:DB_USERNAME="civic_user"
-$env:DB_PASSWORD="YOUR_LOCAL_PASSWORD"
-mvn spring-boot:run
-```
-
-**Terminal 4 — Welfare Service (8084)**
-```powershell
-cd welfare-service
-$env:DB_USERNAME="civic_user"
-$env:DB_PASSWORD="YOUR_LOCAL_PASSWORD"
-mvn spring-boot:run
-```
-
-**Terminal 5 — Budget Service (8085)**
-```powershell
-cd budget-service
-$env:DB_USERNAME="civic_user"
-$env:DB_PASSWORD="YOUR_LOCAL_PASSWORD"
-mvn spring-boot:run
-```
-
-**Terminal 6 — API Gateway (8080)**
-```powershell
-cd api-gateway
-mvn spring-boot:run
-```
-
-**Terminal 7 — React frontend (5173)**
-```powershell
-cd frontend
-npm install
-npm run dev
-```
-
-Open http://localhost:5173. `START_ALL_WINDOWS.bat` opens the service terminals after you have started PostgreSQL, Kafka and Keycloak; use manual commands if your database password is not the default.
-
-## Milestone 2 demo flow
-
-1. Register a citizen in the Milestone 1 Citizens screen.
-2. Open Services → New Application and submit a Birth Certificate or Trade License request.
-3. Open Approval Queue, select the application, upload a PDF/image proof.
-4. Select role OFFICER and verify the uploaded document. The application becomes VERIFIED when all uploaded documents are verified.
-5. Change the demo role to COMMISSIONER and choose Approve & Issue.
-6. For certificate requests, open Certificates, download the generated PDF and run Verify.
-7. For Trade License, open Permits & Licenses and demonstrate validity and renewal.
-8. Show application history and dashboard counts.
-
-Use dummy citizen and document data only. Do not upload real Aadhaar or sensitive documents.
-
-## Milestone 2 API overview
-
-- `GET/POST /api/v1/applications`
-- `POST /api/v1/applications/{number}/documents`
-- `GET /api/v1/applications/{number}/documents`
-- `PUT /api/v1/documents/{id}/verify`
-- `POST /api/v1/applications/{number}/decision`
-- `GET /api/v1/applications/{number}/history`
-- `GET /api/v1/certificates`
-- `GET /api/v1/certificates/{number}/download`
-- `GET /api/v1/certificates/{number}/verify`
-- `GET /api/v1/permits`
-- `POST /api/v1/permits/{number}/renew`
-- `GET /api/v1/dashboard/summary`
-- `GET /api/v1/health`
-
-Swagger UI: http://localhost:8083/swagger-ui.html
-
-## Important implementation notes
-
-- Milestone 1 and Milestone 2 retain their existing local-demo authentication behavior. Milestone 2's `X-Role` header is a demo role header, not production authentication. Milestone 3 Welfare and Budget APIs validate Keycloak JWTs and realm roles.
-- Certificate integrity uses SHA-256 plus an HMAC signature secret configured by `CIVIC_SIGNING_SECRET`. This is an integrity check for the local demo, not the RSA public-key digital-signature flow described as the production target in the guide.
-- Kafka and the API Gateway are now included for the Milestone 3 payment-event flow. They are not retrofitted as production authentication for the older Milestone 1/2 services.
-- Milestone 3 code and configuration have been added, but live PostgreSQL/Kafka/Keycloak integration and full builds must be verified on the development laptop before presenting it as complete.
-- The permit expiry scheduler runs daily at 1 AM. For a quick local test, update the `@Scheduled` cron temporarily.
-- The PDF guide's 24.7K monthly applications, 2.4-day average and 847K annual certificates are project brief targets, not live generated metrics. Dashboard cards show actual database records.
-- Use a strong local signing secret and database password. Do not deploy this demo configuration to production.
-
-## Milestone 3 - Welfare & Budget Management
-
-- Welfare Service: `http://localhost:8084`
-- Budget Service: `http://localhost:8085`
-- API Gateway: `http://localhost:8080`
-- Welfare APIs: `/api/welfare/**`
-- Budget APIs: `/api/budgets/**`
-- Kafka topic: `welfare.disbursement.paid` (department is the message key)
-- Databases: `welfare_db` and `budget_db`
-
-See `MILESTONE_3_STATUS.md` for required local infrastructure and verification notes. Run `VERIFY_MILESTONE_3.bat` after Maven/Node dependencies are available to build the two services, gateway, and frontend.
+Use dummy citizen and document data only. Do not upload real Aadhaar or other sensitive documents. Do not commit `.env`, passwords or signing secrets.

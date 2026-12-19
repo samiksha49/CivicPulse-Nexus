@@ -3,10 +3,15 @@ server:
 spring:
   application:
     name: grievance-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
   datasource:
     url: ${GRIEVANCE_DB_URL:jdbc:postgresql://localhost:5432/civic_grievance_db}
     username: ${DB_USERNAME:civic_user}
-    password: ${DB_PASSWORD}
+    password: ${DB_PASSWORD:civic_pass}
   jpa:
     hibernate:
       ddl-auto: update
@@ -19,7 +24,7 @@ springdoc:
     path: /swagger-ui.html
 civic:
   citizen-service:
-    url: http://localhost:8081
+    url: ${CITIZEN_SERVICE_URL:http://localhost:8081}
   escalation:
     check-interval-ms: 60000
 management:

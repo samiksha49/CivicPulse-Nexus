@@ -26,6 +26,9 @@ spring:
             - id: budget-service
               uri: http://localhost:8085
               predicates: [ Path=/api/budgets/** ]
+            - id: reporting-service
+              uri: http://localhost:8087
+              predicates: [ Path=/api/reports/** ]
           globalcors:
             cors-configurations:
               '[/**]':

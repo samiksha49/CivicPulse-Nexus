@@ -1,25 +1,92 @@
 @echo off
 setlocal
-if exist "%~dp0.env" for /f "tokens=1,* delims==" %%A in ('findstr /B /R "^[A-Za-z_][A-Za-z0-9_]*=" "%~dp0.env"') do set "%%A=%%B"
-if not defined DB_PASSWORD echo ERROR: DB_PASSWORD is not set. Copy .env.example to .env, set DB_PASSWORD, KEYCLOAK_ADMIN_PASSWORD and CIVIC_SIGNING_SECRET there, then re-run START_ALL_WINDOWS.bat.& exit /b 1
-if not defined KEYCLOAK_ADMIN_PASSWORD echo ERROR: KEYCLOAK_ADMIN_PASSWORD is not set. Set it in .env - see .env.example.& exit /b 1
-if not defined CIVIC_SIGNING_SECRET echo ERROR: CIVIC_SIGNING_SECRET is not set. Set it in .env - see .env.example.& exit /b 1
-if not defined DB_USERNAME set DB_USERNAME=civic_user
-if not defined CITIZEN_DB_URL set CITIZEN_DB_URL=jdbc:postgresql://localhost:5433/civic_citizen_db
-if not defined GRIEVANCE_DB_URL set GRIEVANCE_DB_URL=jdbc:postgresql://localhost:5433/civic_grievance_db
-if not defined DB_URL set DB_URL=jdbc:postgresql://localhost:5433/civic_service_db
-if not defined WELFARE_DB_URL set WELFARE_DB_URL=jdbc:postgresql://localhost:5433/welfare_db
-if not defined BUDGET_DB_URL set BUDGET_DB_URL=jdbc:postgresql://localhost:5433/budget_db
-echo Starting infrastructure: PostgreSQL (5433), Kafka (9092) and Keycloak (8180)...
-docker compose -f "%~dp0docker-compose.m3.yml" up -d
-if errorlevel 1 echo WARNING: docker compose failed - is Docker Desktop running?
-start "CivicPulse Citizen Service" cmd /k "cd /d %~dp0citizen-service && mvn spring-boot:run"
-start "CivicPulse Grievance Service" cmd /k "cd /d %~dp0grievance-service && mvn spring-boot:run"
-start "CivicPulse Service Management" cmd /k "cd /d %~dp0service-management-service && mvn spring-boot:run"
-start "CivicPulse Welfare Service" cmd /k "cd /d %~dp0welfare-service && mvn spring-boot:run"
-start "CivicPulse Budget Service" cmd /k "cd /d %~dp0budget-service && mvn spring-boot:run"
-start "CivicPulse API Gateway" cmd /k "cd /d %~dp0api-gateway && mvn spring-boot:run"
-start "CivicPulse Frontend" cmd /k "cd /d %~dp0frontend && npm install && npm run dev"
-echo Started backend services, gateway and frontend in separate windows.
-echo Frontend: http://localhost:5173  Gateway: http://localhost:8080
-endlocal
+cd /d "%~dp0"
+title CivicPulse Nexus - Start All Milestones
+
+echo ============================================================
+echo  CIVICPULSE NEXUS - MILESTONES 1, 2, 3 AND 4
+echo ============================================================
+echo.
+
+if not exist ".env" (
+  echo Creating your local .env file from .env.example...
+  copy ".env.example" ".env" >nul
+  echo.
+  echo IMPORTANT: Open .env once and set DB_PASSWORD and
+  echo KEYCLOAK_ADMIN_PASSWORD to the credentials on this PC.
+  echo Then run START_ALL_WINDOWS.bat again.
+  pause
+  exit /b 1
+)
+
+for /f "usebackq eol=# tokens=1,* delims==" %%A in (".env") do (
+  if not "%%A"=="" set "%%A=%%B"
+)
+
+if "%DB_PASSWORD%"=="" (
+  echo DB_PASSWORD is missing in .env.
+  pause
+  exit /b 1
+)
+if "%DB_PASSWORD%"=="change-this-local-password" (
+  echo Please replace the sample DB_PASSWORD in .env with your local PostgreSQL password.
+  pause
+  exit /b 1
+)
+if "%KEYCLOAK_ADMIN_PASSWORD%"=="change-this-admin-password" (
+  echo Please replace the sample KEYCLOAK_ADMIN_PASSWORD in .env before starting.
+  pause
+  exit /b 1
+)
+
+where docker >nul 2>nul
+if errorlevel 1 (
+  echo Docker Desktop is required for Kafka and Keycloak. Start Docker Desktop and retry.
+  pause
+  exit /b 1
+)
+where mvn >nul 2>nul
+if errorlevel 1 (
+  echo Maven is not on PATH. Install/configure Maven and retry.
+  pause
+  exit /b 1
+)
+where npm >nul 2>nul
+if errorlevel 1 (
+  echo Node.js and npm are required for the frontend.
+  pause
+  exit /b 1
+)
+
+echo Checking local PostgreSQL Windows service...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$svc=Get-Service -Name 'postgresql*' -ErrorAction SilentlyContinue | Select-Object -First 1; if($svc -and $svc.Status -ne 'Running'){try{Start-Service -Name $svc.Name -ErrorAction Stop; Write-Output 'PostgreSQL started.'}catch{Write-Output 'Could not start PostgreSQL automatically; please start its Windows service.'}} elseif($svc){Write-Output 'PostgreSQL is already running.'} else {Write-Output 'PostgreSQL service was not found; please start PostgreSQL manually.'}"
+echo.
+echo Starting Kafka and Keycloak...
+docker compose -f docker-compose.m3.yml up -d
+if errorlevel 1 (
+  echo Docker infrastructure did not start. Check Docker Desktop.
+  pause
+  exit /b 1
+)
+
+echo Waiting 30 seconds for Kafka and Keycloak...
+timeout /t 30 /nobreak >nul
+
+echo Starting all six backend services, API Gateway and frontend...
+start "CivicPulse Citizen Service 8081" cmd /k ""%~dp0RUN_MODULE_WINDOWS.bat" citizen-service"
+start "CivicPulse Grievance Service 8082" cmd /k ""%~dp0RUN_MODULE_WINDOWS.bat" grievance-service"
+start "CivicPulse Service Management 8083" cmd /k ""%~dp0RUN_MODULE_WINDOWS.bat" service-management-service"
+start "CivicPulse Welfare Service 8084" cmd /k ""%~dp0RUN_MODULE_WINDOWS.bat" welfare-service"
+start "CivicPulse Budget Service 8085" cmd /k ""%~dp0RUN_MODULE_WINDOWS.bat" budget-service"
+start "CivicPulse Reporting Service 8087" cmd /k ""%~dp0RUN_MODULE_WINDOWS.bat" reporting-service"
+start "CivicPulse API Gateway 8080" cmd /k ""%~dp0RUN_MODULE_WINDOWS.bat" api-gateway"
+start "CivicPulse Frontend 5173" cmd /k ""%~dp0RUN_FRONTEND_WINDOWS.bat"
+
+echo.
+echo Startup commands were sent to separate terminal windows.
+echo Frontend: http://localhost:5173
+echo Analytics: select Reports in the left menu.
+echo Reporting API: http://localhost:8087/api/reports/summary
+echo PostgreSQL must already be running with the M1-M3 databases created.
+echo.
+pause

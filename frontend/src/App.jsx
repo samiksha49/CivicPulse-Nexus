@@ -5,6 +5,7 @@ import Grievances from './components/Grievances.jsx'
 import ServiceManagement from './components/ServiceManagement.jsx'
 import WelfareHome from './welfare/WelfareHome.jsx'
 import BudgetDashboard from './budget/BudgetDashboard.jsx'
+import GovernanceDashboard from './components/GovernanceDashboard.jsx'
 import keycloak from './auth/keycloak.js'
 
 const MENU = [
@@ -16,7 +17,7 @@ const MENU = [
 export default function App() {
   const [page, setPage] = useState('dashboard')
   return <div className="app">
-    <header className="topbar"><div className="brand">CivicPulse Nexus</div><div className="subtitle">Smart Governance Platform · Milestones 1, 2 & 3</div>
+    <header className="topbar"><div className="brand">CivicPulse Nexus</div><div className="subtitle">Smart Governance Platform · Milestones 1, 2, 3 & 4</div>
       <div className="admin">{keycloak.authenticated ? (keycloak.tokenParsed?.preferred_username || 'Signed in') : 'Guest'}</div>
       {keycloak.authenticated ? <button className="secondary" onClick={() => keycloak.logout()}>Logout</button> : <button className="secondary" onClick={() => keycloak.login()}>Sign in</button>}
     </header>
@@ -28,9 +29,9 @@ export default function App() {
         {(page === 'services' || page === 'permits') && <ServiceManagement initialTab={page === 'permits' ? 'permits' : 'overview'} />}
         {page === 'welfare' && <WelfareHome />}
         {page === 'budget' && <BudgetDashboard />}
-        {page === 'reports' && <section className="panel"><h2>Reports & Analytics</h2><p className="muted">Use the Budget screen for department utilization and the Dashboard for grievance metrics.</p></section>}
+        {page === 'reports' && <GovernanceDashboard />}
       </main>
     </div>
-    <footer>CivicPulse Nexus · Citizen, Grievance, Certificate, Permit, Welfare & Budget Management</footer>
+    <footer>CivicPulse Nexus · Citizen, Grievance, Certificate, Permit, Welfare, Budget & Governance Analytics</footer>
   </div>
 }

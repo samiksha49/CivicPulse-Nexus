@@ -1,24 +1,8 @@
-services:
-  postgres:
-    image: postgres:17
-    container_name: civicpulse-postgres
-    ports:
-      - "5433:5432"
-    environment:
-      POSTGRES_USER: ${DB_USERNAME:-civic_user}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required - set it in .env}
-      POSTGRES_DB: postgres
-    volumes:
-      - civicpulse-pgdata:/var/lib/postgresql/data
-      - ./database/postgres-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-civic_user} -d postgres"]
-      interval: 5s
-      timeout: 5s
-      retries: 12
 
+services:
   kafka:
     image: apache/kafka:4.1.1
+    user: "0:0"
     container_name: civicpulse-kafka
     ports:
       - "9092:9092"
@@ -38,6 +22,8 @@ services:
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_NUM_PARTITIONS: 3
       KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
+    volumes:
+      - civicpulse-kafka-data:/tmp/kraft-combined-logs
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
       interval: 10s
@@ -52,9 +38,9 @@ services:
       - "8180:8180"
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD is required - set it in .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-change-this-admin-password}
     volumes:
       - ./keycloak/civicpulse-realm.json:/opt/keycloak/data/import/civicpulse-realm.json:ro
 
 volumes:
-  civicpulse-pgdata:
+  civicpulse-kafka-data:

@@ -1,26 +1,33 @@
-CIVICPULSE NEXUS - COMBINED MILESTONES 1, 2 & 3
-=================================================
+CIVICPULSE NEXUS - COMBINED MILESTONES 1, 2, 3 & 4
+===================================================
 
-citizen-service/              Milestone 1 Citizen microservice (8081)
-grievance-service/            Milestone 1 Grievance microservice (8082)
-service-management-service/   Milestone 2 Certificate & Permit microservice (8083)
-welfare-service/              Milestone 3 Welfare microservice (8084)
-budget-service/               Milestone 3 Budget microservice (8085)
-api-gateway/                  Unified API Gateway (8080)
-docker-compose.m3.yml         Kafka + Keycloak local infrastructure
-keycloak/                     Realm/client/role import configuration
-VERIFY_MILESTONE_3.bat        Milestone 3 build verification
-frontend/                     Combined React + Vite interface (5173)
-database/                     Milestone 1 and 2 SQL setup scripts
-http-tests/                   REST Client examples for all service areas
-README.md                     Project setup and overview
-MENTOR_DEMO_GUIDE.md          Mentor walkthrough and demo notes
-MILESTONE_3_STATUS.md         Milestone 3 implementation and verification notes
-START_ALL_WINDOWS.bat         Starts backend services, gateway and frontend
-RUN_WINDOWS.bat               Infrastructure startup reminder
+citizen-service/              M1 Citizen microservice (8081)
+grievance-service/             M1 Grievance microservice (8082), publishes M4 Kafka events
+service-management-service/    M2 Certificate & Permit microservice (8083), publishes M4 events
+welfare-service/               M3 Welfare microservice (8084)
+budget-service/                M3 Budget microservice (8085)
+reporting-service/             M4 Reporting & Analytics microservice (8087)
+api-gateway/                   Unified API Gateway (8080), includes reporting route
+docker-compose.m3.yml          Kafka + Keycloak local infrastructure
+keycloak/                      Realm/client/role import configuration
+frontend/                      Combined React + Vite interface (5173), includes Governance Analytics
+database/                      Existing SQL setup scripts
+http-tests/                    REST Client examples
+START_ALL_WINDOWS.bat          One-command integrated Windows startup
+RUN_MODULE_WINDOWS.bat         Backend module launcher
+RUN_FRONTEND_WINDOWS.bat       Frontend launcher
+VERIFY_MILESTONE_3.bat         M3 build verification
+VERIFY_MILESTONE_4.bat         M4 and frontend build verification
+.env.example                   Local environment template (copy to .env)
+README.md                      Setup, architecture and run instructions
+MENTOR_DEMO_GUIDE.md           Mentor walkthrough and demo notes
+MILESTONE_3_STATUS.md          M3 implementation notes
+MILESTONE_4_STATUS.md          M4 implementation and verification notes
 
-Milestone 1: citizen registration, grievance workflow, assignment, SLA, escalation and audit history.
-Milestone 2: certificate/permit applications, document upload and verification, approval workflow, PDF issue, integrity verification and trade-license renewal.
-Milestone 3: welfare schemes, eligibility, beneficiary enrollment, compliance, two-person payment approval, Kafka payment events, department budgets, expense tracking and utilization reporting.
-
-This is a local development/demo build. PostgreSQL, Kafka and Keycloak must be installed and configured separately. See MILESTONE_3_STATUS.md before presenting or deploying.
+M1: Citizen registration, grievance workflow, assignment, SLA, escalation and history.
+M2: Certificate/permit applications, document upload and verification, approval, PDF issue,
+    integrity verification and trade-license renewal.
+M3: Welfare schemes, eligibility, beneficiary enrollment, compliance, two-person payment
+    approval, Kafka payment events, department budgets, expenses and utilization reports.
+M4: Kafka-driven governance KPIs, department SLA performance, seven-day trends, feedback,
+    automatic dashboard refresh and CSV export.
