@@ -4,6 +4,7 @@ package com.civicpulse.grievance.service;
 import com.civicpulse.grievance.dto.*;
 import com.civicpulse.grievance.entity.*;
 import com.civicpulse.grievance.repository.*;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
@@ -39,6 +40,7 @@ public class GrievanceService {
         repo = r;
         history = h;
         this.kafka = kafka;
+
         citizen = RestClient.builder()
             .baseUrl(env.getProperty(
                 "civic.citizen-service.url",
@@ -50,6 +52,7 @@ public class GrievanceService {
     @Transactional
     public GrievanceResponse register(GrievanceRequest r) {
         Map c;
+
         try {
             c = citizen.get()
                 .uri("/api/citizens/{id}", r.citizenId())
@@ -79,28 +82,37 @@ public class GrievanceService {
         g.setGrievanceNumber("TMP-" + UUID.randomUUID());
 
         g = repo.save(g);
+
         g.setGrievanceNumber(String.format(
             "GRV-%d-%06d",
             Year.now().getValue(),
             g.getId()
         ));
 
-        record(g, "REGISTERED", null, "REGISTERED",
-            "Grievance registered", "Citizen");
+        record(
+            g, "REGISTERED", null, "REGISTERED",
+            "Grievance registered", "Citizen"
+        );
 
-        publishAfterCommit("grievance-filed", g.getId().toString());
+        publishAfterCommit(
+            "grievance-filed",
+            g.getId().toString()
+        );
 
         return GrievanceResponse.from(g);
     }
 
     public List<GrievanceResponse> list(String status) {
-        List<Grievance> xs = status == null || status.isBlank()
-            ? repo.findAllByOrderByCreatedAtDesc()
-            : repo.findByStatusOrderByCreatedAtDesc(
-                GrievanceStatus.valueOf(status)
-            );
+        List<Grievance> xs =
+            status == null || status.isBlank()
+                ? repo.findAllByOrderByCreatedAtDesc()
+                : repo.findByStatusOrderByCreatedAtDesc(
+                    GrievanceStatus.valueOf(status)
+                );
 
-        return xs.stream().map(GrievanceResponse::from).toList();
+        return xs.stream()
+            .map(GrievanceResponse::from)
+            .toList();
     }
 
     public GrievanceResponse get(Long id) {
@@ -135,21 +147,27 @@ public class GrievanceService {
 
         g.setStatus(GrievanceStatus.ASSIGNED);
 
-        record(g, "ASSIGNED", from, "ASSIGNED",
-            "Assigned to " + r.officer(), "Municipal Admin");
+        record(
+            g, "ASSIGNED", from, "ASSIGNED",
+            "Assigned to " + r.officer(), "Municipal Admin"
+        );
 
         return GrievanceResponse.from(g);
     }
 
     @Transactional
-    public GrievanceResponse updateStatus(Long id, StatusUpdateRequest r) {
+    public GrievanceResponse updateStatus(
+            Long id,
+            StatusUpdateRequest r) {
+
         Grievance g = find(id);
         GrievanceStatus next = r.status();
         String from = g.getStatus().name();
 
         if (next == null) {
             throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST, "Status is required"
+                HttpStatus.BAD_REQUEST,
+                "Status is required"
             );
         }
 
@@ -196,10 +214,13 @@ public class GrievanceService {
                 g.getSlaDueAt() != null &&
                 !g.getResolvedAt().isAfter(g.getSlaDueAt());
 
+            g.setSlaBreached(!withinSla);
+
             long hours = g.getCreatedAt() == null
                 ? 0
                 : Math.max(0, Duration.between(
-                    g.getCreatedAt(), g.getResolvedAt()
+                    g.getCreatedAt(),
+                    g.getResolvedAt()
                 ).toHours());
 
             String dept = g.getDepartmentName() == null
@@ -212,9 +233,11 @@ public class GrievanceService {
             );
         }
 
-        record(g, "STATUS_UPDATED", from, next.name(),
+        record(
+            g, "STATUS_UPDATED", from, next.name(),
             r.remarks() == null ? "Status changed" : r.remarks(),
-            "Municipal Officer");
+            "Municipal Officer"
+        );
 
         return GrievanceResponse.from(g);
     }
@@ -222,7 +245,12 @@ public class GrievanceService {
     @Transactional
     public GrievanceResponse escalate(Long id, String reason) {
         Grievance g = find(id);
-        doEscalate(g, reason == null ? "Manual escalation" : reason);
+
+        doEscalate(
+            g,
+            reason == null ? "Manual escalation" : reason
+        );
+
         return GrievanceResponse.from(g);
     }
 
@@ -238,6 +266,7 @@ public class GrievanceService {
         }
 
         g.setSlaDueAt(LocalDateTime.now().minusMinutes(1));
+
         return GrievanceResponse.from(g);
     }
 
@@ -247,8 +276,10 @@ public class GrievanceService {
 
         for (Grievance g :
                 repo.findByStatusInAndSlaDueAtBefore(
-                    OPEN, LocalDateTime.now()
+                    OPEN,
+                    LocalDateTime.now()
                 )) {
+
             if (g.getEscalationLevel() < 3) {
                 doEscalate(g, "Automatic SLA breach");
                 n++;
@@ -270,6 +301,7 @@ public class GrievanceService {
 
         g.setEscalationLevel(g.getEscalationLevel() + 1);
         g.setSlaBreached(true);
+
         g.setSlaDueAt(
             LocalDateTime.now().plusHours(
                 Math.max(1, g.getSlaHours() / 2)
@@ -285,7 +317,6 @@ public class GrievanceService {
             "SLA Monitor"
         );
 
-        // Include escalation level so each escalation has a unique event ID.
         publishAfterCommit(
             "grievance-escalated",
             g.getId() + ":" + g.getEscalationLevel()
@@ -299,6 +330,7 @@ public class GrievanceService {
             String to,
             String remarks,
             String by) {
+
         history.save(new GrievanceHistory(
             g.getId(), action, from, to, remarks, by
         ));
@@ -318,7 +350,8 @@ public class GrievanceService {
             case WATER_SUPPLY -> "Water Department";
             case ROADS -> "Public Works";
             case SANITATION -> "Sanitation Department";
-            case ELECTRICITY, STREET_LIGHTS -> "Electrical Department";
+            case ELECTRICITY, STREET_LIGHTS ->
+                "Electrical Department";
             case DRAINAGE -> "Drainage Department";
             default -> "General Administration";
         };
@@ -360,17 +393,27 @@ public class GrievanceService {
     public Map<String, Object> dashboard() {
         long total = repo.count();
         long open = repo.countByStatusIn(OPEN);
+
         long resolved =
             repo.countByStatus(GrievanceStatus.RESOLVED) +
             repo.countByStatus(GrievanceStatus.CLOSED);
 
-        long breached =
-            repo.countByStatusInAndSlaBreachedTrue(OPEN);
+        long breached = repo.findAll().stream()
+            .filter(Grievance::isSlaBreached)
+            .count();
 
-        long done = resolved;
+        long withinSla = repo.findAll().stream()
+            .filter(g ->
+                g.getStatus() == GrievanceStatus.RESOLVED ||
+                g.getStatus() == GrievanceStatus.CLOSED
+            )
+            .filter(g -> !g.isSlaBreached())
+            .count();
 
         long month = repo.countByCreatedAtAfter(
-            LocalDate.now().withDayOfMonth(1).atStartOfDay()
+            LocalDate.now()
+                .withDayOfMonth(1)
+                .atStartOfDay()
         );
 
         Map<String, Long> by = new LinkedHashMap<>();
@@ -383,6 +426,10 @@ public class GrievanceService {
             ? 0
             : Math.round(resolved * 1000.0 / total) / 10.0;
 
+        double slaCompliance = resolved == 0
+            ? 100.0
+            : Math.round(withinSla * 1000.0 / resolved) / 10.0;
+
         return Map.of(
             "registeredCitizens", citizenCount(),
             "grievancesThisMonth", month,
@@ -391,15 +438,20 @@ public class GrievanceService {
             "resolvedGrievances", resolved,
             "resolutionRate", rate,
             "slaBreachedOpen", breached,
-            "slaCompliance", done == 0 ? 100 : 100,
+            "slaCompliance", slaCompliance,
             "byStatus", by
         );
     }
 
-    private void publishAfterCommit(String topic, String payload) {
+    private void publishAfterCommit(
+            String topic,
+            String payload) {
+
         Runnable send = () -> kafka.send(topic, payload);
 
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+        if (TransactionSynchronizationManager
+                .isSynchronizationActive()) {
+
             TransactionSynchronizationManager.registerSynchronization(
                 new TransactionSynchronization() {
                     @Override
