@@ -39,9 +39,9 @@ This folder combines the uploaded M1–M3 project with Milestone 4 Reporting & A
 
 ## One-command startup (Windows)
 
-1. Extract the ZIP.
-2. Open the project root folder.
-3. Run `START_ALL_WINDOWS.bat`.
+1. Open the project root folder.
+2. Expand the folder/file, if required.
+3. Run `START_ALL_WINDOWS.bat` in Terminal.
 
 On first run, the script creates `.env` from `.env.example` and asks you to set your own PostgreSQL and Keycloak admin passwords. This is a one-time local setup; `.env` is ignored by Git and must not be shared. The script starts Kafka and Keycloak with Docker Compose, then opens separate windows for all six backend services (including Reporting), the API Gateway and frontend.
 
